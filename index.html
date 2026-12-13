@@ -285,6 +285,7 @@ h1{font-size:clamp(48px,9vw,110px);letter-spacing:.18em;margin:34px 0 6px;text-a
   <input type="text" id="aName">
   <label>Imagen (opcional; si no, se genera sola)</label>
   <input type="url" id="aImg" placeholder="https://…/imagen.png">
+  <div class="row" style="margin-top:12px"><div class="sw2 on" id="aBlank"></div><span style="font-size:12px">Abrir en about:blank (apagado = pestaña normal)</span></div>
   <button class="btn pri" id="aAdd" style="margin-top:16px;width:100%">Añadir juego</button>
   <div class="hint" style="margin-top:12px">🌐 Los juegos que añadas se guardan en Firebase y los ve todo el mundo (con una etiqueta NUEVO durante 7 días).</div>
   <div class="row" style="margin-top:8px"><button class="btn" id="aUp">Subir mis juegos locales a todos</button></div>
@@ -358,12 +359,12 @@ function cover(g,th){const h=hue(g.n),u=finalUrl(g.u),sid=scratchId(g.u);let hos
 async function fetchCover(u){try{const r=await fetch('https://api.microlink.io/?url='+encodeURIComponent(finalUrl(u)));const j=await r.json();return(j.data&&j.data.image&&j.data.image.url)||null}catch(e){return null}}
 
 /* ---------- Estado ---------- */
-let S={favs:LS.g('favs',[]),mine:LS.g('mine',[]),names:LS.g('names',{}),theme:LS.g('theme','dark'),acc:LS.g('acc',''),bg:LS.g('bg',LS.g('rain',true)?'rain':'none'),bgimg:LS.g('bgimg',''),bgc:LS.g('bgc',''),cw:LS.g('cw',200),rad:LS.g('rad',14),font:LS.g('font','sys'),ht:LS.g('ht',''),sort:LS.g('sort','fav'),anim:LS.g('anim',true),mute:LS.g('mute',true),panic:LS.g('panic','https://classroom.google.com/'),cloak:LS.g('cloak',{k:'newtab',t:'',i:''}),pmode:LS.g('pmode','doc'),pblur:LS.g('pblur',false),spot:LS.g('spot','https://open.spotify.com/playlist/6hfxHDFSpmrx2EeA7JKwjv'),imgs:LS.g('imgs',{}),hidden:LS.g('hidden',[])};
+let S={favs:LS.g('favs',[]),mine:LS.g('mine',[]),names:LS.g('names',{}),theme:LS.g('theme','dark'),acc:LS.g('acc',''),bg:LS.g('bg',LS.g('rain',true)?'rain':'none'),bgimg:LS.g('bgimg',''),bgc:LS.g('bgc',''),cw:LS.g('cw',200),rad:LS.g('rad',14),font:LS.g('font','sys'),ht:LS.g('ht',''),sort:LS.g('sort','fav'),anim:LS.g('anim',true),mute:LS.g('mute',true),modes:LS.g('modes',{}),panic:LS.g('panic','https://classroom.google.com/'),cloak:LS.g('cloak',{k:'newtab',t:'',i:''}),pmode:LS.g('pmode','doc'),pblur:LS.g('pblur',false),spot:LS.g('spot','https://open.spotify.com/playlist/6hfxHDFSpmrx2EeA7JKwjv'),imgs:LS.g('imgs',{}),hidden:LS.g('hidden',[])};
 const SH=new Map(),okU=u=>/^(https?:\/\/\S+|\d{6,})$/i.test(u);
-function shApply(v){SH.clear();Object.entries(v||{}).forEach(([id,g])=>{if(g&&okU(String(g.u))&&g.n)SH.set(id,{id,u:String(g.u),n:String(g.n).slice(0,60),i:/^https?:\/\//i.test(g.i||'')?g.i:'',t:+g.t||0})})}
+function shApply(v){SH.clear();Object.entries(v||{}).forEach(([id,g])=>{if(g&&okU(String(g.u))&&g.n)SH.set(id,{id,u:String(g.u),n:String(g.n).slice(0,60),i:/^https?:\/\//i.test(g.i||'')?g.i:'',t:+g.t||0,m:g.m==='n'?'n':''})})}
 shApply(LS.g('shared',{}));
 const all=()=>{const sh=[...SH.values()].map(g=>({...g,k:g.u,own:2})),shU=new Set(sh.map(g=>g.u));
- const L=[...BASE.map(g=>({...g,k:g.u,own:0})),...S.mine.map(g=>({...g,k:g.u,own:1}))].filter(g=>!S.hidden.includes(g.k)&&!shU.has(g.u)).map(g=>({...g,n:S.names[g.k]||g.n,i:S.imgs[g.k]||g.i}));
+ const L=[...BASE.map(g=>({...g,k:g.u,own:0})),...S.mine.map(g=>({...g,k:g.u,own:1}))].filter(g=>!S.hidden.includes(g.k)&&!shU.has(g.u)).map(g=>({...g,n:S.names[g.k]||g.n,i:S.imgs[g.k]||g.i,m:S.modes[g.k]||g.m}));
  return[...L,...sh]};
 let shOn=false;
 async function loadShared(){await fbReady;if(!db||shOn)return;shOn=true;F.onValue(F.ref(db,'games'),sn=>{const v=sn.val()||{};shApply(v);LS.s('shared',v);if(hubOn())render();adminList()})}
@@ -465,7 +466,7 @@ $$('.tabs .btn').forEach(b=>b.onclick=()=>{if(b.dataset.t==='rand'){const L=all(
   tab=b.dataset.t;$$('.tabs .btn').forEach(x=>x.classList.toggle('on',x===b));render()});
 
 /* ---------- Abrir en about:blank ---------- */
-function launch(g){const u=finalUrl(g.u);if(!/^https?:\/\/\S+$/i.test(u))return toast('Enlace no válido');const w=open('about:blank','_blank');
+function launch(g){const u=finalUrl(g.u);if(!/^https?:\/\/\S+$/i.test(u))return toast('Enlace no válido');if(g.m==='n'){open(u,'_blank');return}const w=open('about:blank','_blank');
   if(!w){toast('Permite las ventanas emergentes para abrir juegos');return}
   const d=w.document,cl=cloak();d.title=cl.t;const lk=d.createElement('link');lk.rel='icon';lk.href=cl.i;d.head.appendChild(lk);
   d.body.style.cssText='margin:0;background:#000;overflow:hidden';
@@ -540,16 +541,17 @@ async function tryPass(){if(!crypto.subtle)return toast('Abre la web desde https
 $('#mOk').onclick=tryPass;$('#mPass').addEventListener('keydown',e=>{if(e.key==='Enter')tryPass()});
 $('#aUrl').oninput=e=>{const n=nameFromUrl(e.target.value.trim());if(n&&!$('#aName').dataset.m)$('#aName').value=n};
 $('#aName').oninput=e=>e.target.dataset.m=e.target.value?1:'';
+let aB=true;$('#aBlank').onclick=()=>{aB=!aB;$('#aBlank').classList.toggle('on',aB)};
 $('#aAdd').onclick=async()=>{if(!adminOK)return;const u=$('#aUrl').value.trim();if(!/^https?:\/\//i.test(u)&&!/^\d{6,}$/.test(u))return toast('Introduce un enlace válido (https://…)');
  if(all().some(g=>g.u===u))return toast('Ese juego ya existe');
- const g={u,n:$('#aName').value.trim()||nameFromUrl(u)||'Juego',t:Date.now()};const im=$('#aImg').value.trim();if(im)g.i=im;
+ const g={u,n:$('#aName').value.trim()||nameFromUrl(u)||'Juego',t:Date.now()};const im=$('#aImg').value.trim();if(im)g.i=im;if(!aB)g.m='n';
  $('#aUrl').value=$('#aName').value=$('#aImg').value='';$('#aName').dataset.m='';
  const ok=await shPush(g);
  if(!ok){S.mine.push(g);LS.s('mine',S.mine);toast('Solo guardado en este navegador: Firebase no permite escribir')}else toast('Añadido para todos: '+g.n);
  render();adminList();
  if(!g.i)fetchCover(u).then(c=>{if(!c)return;g.i=c;if(g.id&&ok)shSet(g.id,'i',c);else{LS.s('mine',S.mine);render()}})};
 $('#aUp').onclick=async()=>{if(!S.mine.length)return toast('No tienes juegos solo locales');let n=0;
- for(const g of [...S.mine]){const x={u:g.u,n:S.names[g.u]||g.n,t:g.t||Date.now()};const im=g.i||S.imgs[g.u];if(im)x.i=im;if(await shPush(x)){n++;S.mine=S.mine.filter(m=>m.u!==g.u)}}
+ for(const g of [...S.mine]){const x={u:g.u,n:S.names[g.u]||g.n,t:g.t||Date.now()};if((g.m||S.modes[g.u])==='n')x.m='n';const im=g.i||S.imgs[g.u];if(im)x.i=im;if(await shPush(x)){n++;S.mine=S.mine.filter(m=>m.u!==g.u)}}
  LS.s('mine',S.mine);toast(n+' juegos subidos para todos');render();adminList()};
 function adminList(){if(!adminOK)return;const f=$('#aFilter').value.toLowerCase(),L=$('#aList');L.innerHTML='';
  const M=all().filter(g=>g.n.toLowerCase().includes(f));
@@ -560,9 +562,11 @@ function adminList(){if(!adminOK)return;const f=$('#aFilter').value.toLowerCase(
   im.onchange=()=>{const v=im.value.trim();if(g.own===2){shSet(g.id,'i',v);return}if(v)S.imgs[g.k]=v;else delete S.imgs[g.k];LS.s('imgs',S.imgs);render();toast('Imagen guardada')};
   const a=document.createElement('button');a.className='btn';a.textContent='🖼 Auto';a.title='Buscar la portada de la web';
   a.onclick=async()=>{a.textContent='…';const u=await fetchCover(g.u);a.textContent='🖼 Auto';if(u){if(g.own===2)shSet(g.id,'i',u);else{S.imgs[g.k]=u;LS.s('imgs',S.imgs);render()}im.value=u;toast('Portada encontrada')}else toast('No se encontró portada')};
+  const mb=document.createElement('button');mb.className='btn';mb.textContent=g.m==='n'?'↗ Normal':'⬚ Blank';mb.title='Cómo se abre: about:blank (⬚) o pestaña normal (↗). Pulsa para cambiar';
+  mb.onclick=()=>{const nx=g.m==='n'?'':'n';if(g.own===2){shSet(g.id,'m',nx||null);return}if(nx)S.modes[g.k]=nx;else delete S.modes[g.k];LS.s('modes',S.modes);if(g.own===1){const x=S.mine.find(m=>m.u===g.u);if(x){delete x.m;LS.s('mine',S.mine)}}render();adminList()};
   const d=document.createElement('button');d.className='btn';d.textContent='🗑';d.title='Eliminar';
   d.onclick=()=>{if(!confirm('¿Eliminar "'+g.n+'"?'))return;if(g.own===2){F.remove(F.ref(db,'games/'+g.id)).catch(()=>toast('Firebase no permite borrar (revisa las reglas)'));return}if(g.own===1){S.mine=S.mine.filter(m=>m.u!==g.u);LS.s('mine',S.mine)}else{S.hidden.push(g.k);LS.s('hidden',S.hidden)}render();adminList()};
-  r.append(n,a,d,im);L.appendChild(r)});
+  r.append(n,a,mb,d,im);L.appendChild(r)});
  if(M.length>60){const h=document.createElement('div');h.className='hint';h.textContent='Mostrando 60 de '+M.length+'. Usa el filtro para ver el resto.';L.appendChild(h)}
  if(S.hidden.length){const b=document.createElement('button');b.className='btn';b.style.marginTop='10px';b.textContent='Restaurar '+S.hidden.length+' eliminados';b.onclick=()=>{S.hidden=[];LS.s('hidden',[]);render();adminList()};L.appendChild(b)}}
 $('#aFilter').oninput=adminList;
@@ -575,8 +579,8 @@ function modList(){if(!adminOK||!F)return;const L=$('#mList');L.innerHTML='';con
   r.append(t,x,bn);L.appendChild(r)});
  const B=$('#mBan');B.innerHTML='';[...BAN].forEach(k=>{const c=document.createElement('button');c.className='btn';c.style.margin='6px 6px 0 0';c.textContent='✕ '+decodeURIComponent(k);c.title='Desbloquear';c.onclick=()=>F.remove(F.ref(db,'banned/'+k));B.appendChild(c)})}
 $('#mClear').onclick=()=>{if(!F)return toast('Chat no conectado');if(confirm('¿Vaciar todo el chat?'))F.remove(F.ref(db,'messages')).catch(()=>toast('Firebase no permite borrar (revisa las reglas)'))};
-$('#aExp').onclick=()=>{const t=JSON.stringify({mine:S.mine,names:S.names,favs:S.favs,imgs:S.imgs,hidden:S.hidden});navigator.clipboard.writeText(t).then(()=>toast('JSON copiado al portapapeles'),()=>prompt('Copia esto:',t))};
-$('#aImp').onclick=()=>{const t=prompt('Pega el JSON exportado:');if(!t)return;try{const o=JSON.parse(t);S.mine=o.mine||[];S.names=o.names||{};S.favs=o.favs||[];S.imgs=o.imgs||{};S.hidden=o.hidden||[];LS.s('imgs',S.imgs);LS.s('hidden',S.hidden);LS.s('mine',S.mine);LS.s('names',S.names);LS.s('favs',S.favs);render();adminList();toast('Importado')}catch(e){toast('JSON no válido')}};
+$('#aExp').onclick=()=>{const t=JSON.stringify({mine:S.mine,names:S.names,favs:S.favs,imgs:S.imgs,hidden:S.hidden,modes:S.modes});navigator.clipboard.writeText(t).then(()=>toast('JSON copiado al portapapeles'),()=>prompt('Copia esto:',t))};
+$('#aImp').onclick=()=>{const t=prompt('Pega el JSON exportado:');if(!t)return;try{const o=JSON.parse(t);S.mine=o.mine||[];S.names=o.names||{};S.favs=o.favs||[];S.imgs=o.imgs||{};S.modes=o.modes||{};LS.s('modes',S.modes);S.hidden=o.hidden||[];LS.s('imgs',S.imgs);LS.s('hidden',S.hidden);LS.s('mine',S.mine);LS.s('names',S.names);LS.s('favs',S.favs);render();adminList();toast('Importado')}catch(e){toast('JSON no válido')}};
 
 /* ---------- Chat ---------- */
 let chatOn=false,last=0,me='',prev=null,unread=0,ready=false;
