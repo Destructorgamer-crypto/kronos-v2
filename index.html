@@ -251,9 +251,12 @@ h1{font-size:clamp(48px,9vw,110px);letter-spacing:.18em;margin:34px 0 6px;text-a
   <input type="text" id="panicUrl" placeholder="https://classroom.google.com/" style="margin-top:8px">
   <div class="hint">Documento falso: Esc tapa todo con un Google Docs editable; Esc otra vez lo quita. Redirigir: Esc te lleva a la dirección de arriba.</div>
   <div class="row" style="margin-top:12px"><div class="sw2" id="swPanicBlur"></div><span style="font-size:12px">Activar también al salir de la pestaña</span></div>
+  <label>Animación de entrada</label>
+  <div class="cloaks" id="intros"></div>
+  <button class="btn" id="introTest" style="margin-top:8px;width:100%">▶ Probar intro</button>
   <label>Sonido de los juegos</label>
   <div class="row"><div class="sw2" id="swMute"></div><span style="font-size:12px">Abrir los juegos sin sonido</span></div>
-  <div class="hint">Ojo: un navegador no deja que una web silencie el contenido de otra. Esto bloquea el sonido automático (música de menú, vídeos) y te recuerda cómo silenciar la pestaña, que es lo que corta el audio al 100%.</div>
+  <div class="hint">Ojo: un navegador no deja que una web silencie el contenido de otra. Esto bloquea el sonido automático (música de menú, vídeos). Para silenciar del todo: clic derecho en la pestaña del juego → Silenciar pestaña.</div>
   <button class="btn" style="margin-top:18px;width:100%" id="resetAll">Borrar datos guardados</button>
 </div>
 
@@ -287,7 +290,7 @@ h1{font-size:clamp(48px,9vw,110px);letter-spacing:.18em;margin:34px 0 6px;text-a
   <input type="url" id="aImg" placeholder="https://…/imagen.png">
   <div class="row" style="margin-top:12px"><div class="sw2 on" id="aBlank"></div><span style="font-size:12px">Abrir en about:blank (apagado = pestaña normal)</span></div>
   <button class="btn pri" id="aAdd" style="margin-top:16px;width:100%">Añadir juego</button>
-  <div class="hint" style="margin-top:12px">🌐 Los juegos que añadas se guardan en Firebase y los ve todo el mundo (con una etiqueta NUEVO durante 7 días).</div>
+  <div class="hint" style="margin-top:12px">🌐 Los juegos que añadas se guardan en Firebase y los ve todo el mundo (con una etiqueta NUEVO durante 7 días). Los cambios de nombre, portada, enlace y modo también se aplican a todos, incluso en los juegos de serie.</div>
   <div class="row" style="margin-top:8px"><button class="btn" id="aUp">Subir mis juegos locales a todos</button></div>
   <div class="hint">Tu UID de admin (para bloquear las reglas de Firebase): <b id="aUid" style="user-select:all;word-break:break-all">cargando…</b></div>
   <label>Gestionar juegos (nombre, imagen, eliminar)</label>
@@ -359,30 +362,36 @@ function cover(g,th){const h=hue(g.n),u=finalUrl(g.u),sid=scratchId(g.u);let hos
 async function fetchCover(u){try{const r=await fetch('https://api.microlink.io/?url='+encodeURIComponent(finalUrl(u)));const j=await r.json();return(j.data&&j.data.image&&j.data.image.url)||null}catch(e){return null}}
 
 /* ---------- Estado ---------- */
-let S={favs:LS.g('favs',[]),mine:LS.g('mine',[]),names:LS.g('names',{}),theme:LS.g('theme','dark'),acc:LS.g('acc',''),bg:LS.g('bg',LS.g('rain',true)?'rain':'none'),bgimg:LS.g('bgimg',''),bgc:LS.g('bgc',''),cw:LS.g('cw',200),rad:LS.g('rad',14),font:LS.g('font','sys'),ht:LS.g('ht',''),sort:LS.g('sort','fav'),anim:LS.g('anim',true),mute:LS.g('mute',true),modes:LS.g('modes',{}),panic:LS.g('panic','https://classroom.google.com/'),cloak:LS.g('cloak',{k:'newtab',t:'',i:''}),pmode:LS.g('pmode','doc'),pblur:LS.g('pblur',false),spot:LS.g('spot','https://open.spotify.com/playlist/6hfxHDFSpmrx2EeA7JKwjv'),imgs:LS.g('imgs',{}),hidden:LS.g('hidden',[])};
-const SH=new Map(),okU=u=>/^(https?:\/\/\S+|\d{6,})$/i.test(u);
-function shApply(v){SH.clear();Object.entries(v||{}).forEach(([id,g])=>{if(g&&okU(String(g.u))&&g.n)SH.set(id,{id,u:String(g.u),n:String(g.n).slice(0,60),i:/^https?:\/\//i.test(g.i||'')?g.i:'',t:+g.t||0,m:g.m==='n'?'n':''})})}
-shApply(LS.g('shared',{}));
-const all=()=>{const sh=[...SH.values()].map(g=>({...g,k:g.u,own:2,m:S.modes[g.u]?(S.modes[g.u]==='n'?'n':''):g.m})),shU=new Set(sh.map(g=>g.u));
- const L=[...BASE.map(g=>({...g,k:g.u,own:0})),...S.mine.map(g=>({...g,k:g.u,own:1}))].filter(g=>!S.hidden.includes(g.k)&&!shU.has(g.u)).map(g=>({...g,n:S.names[g.k]||g.n,i:S.imgs[g.k]||g.i,m:S.modes[g.k]?(S.modes[g.k]==='n'?'n':''):g.m}));
- return[...L,...sh]};
+let S={favs:LS.g('favs',[]),mine:LS.g('mine',[]),names:LS.g('names',{}),theme:LS.g('theme','dark'),acc:LS.g('acc',''),bg:LS.g('bg',LS.g('rain',true)?'rain':'none'),bgimg:LS.g('bgimg',''),bgc:LS.g('bgc',''),cw:LS.g('cw',200),rad:LS.g('rad',14),font:LS.g('font','sys'),ht:LS.g('ht',''),sort:LS.g('sort','fav'),anim:LS.g('anim',true),mute:LS.g('mute',true),modes:LS.g('modes',{}),links:LS.g('links',{}),intro:LS.g('intro','clock'),panic:LS.g('panic','https://classroom.google.com/'),cloak:LS.g('cloak',{k:'newtab',t:'',i:''}),pmode:LS.g('pmode','doc'),pblur:LS.g('pblur',false),spot:LS.g('spot','https://open.spotify.com/playlist/6hfxHDFSpmrx2EeA7JKwjv'),imgs:LS.g('imgs',{}),hidden:LS.g('hidden',[])};
+const SH=new Map(),OV=new Map(),okU=u=>/^(https?:\/\/\S+|\d{6,})$/i.test(u),ek=u=>encodeURIComponent(u).replace(/\./g,'%2E').slice(0,500),okI=u=>/^https?:\/\//i.test(u||'')?u:'';
+function shApply(v){SH.clear();Object.entries(v||{}).forEach(([id,g])=>{if(g&&okU(String(g.u))&&g.n)SH.set(id,{id,u:String(g.u),k:String(g.k||g.u),n:String(g.n).slice(0,60),i:okI(g.i),t:+g.t||0,m:g.m==='n'?'n':''})})}
+function ovApply(v){OV.clear();Object.entries(v||{}).forEach(([k,o])=>{if(o)OV.set(k,{n:o.n?String(o.n).slice(0,60):'',i:okI(o.i),m:o.m==='n'?'n':'',u:okU(String(o.u||''))?String(o.u):'',h:!!o.h})})}
+shApply(LS.g('shared',{}));ovApply(LS.g('ov',{}));
+function eff(g){const o=g.own===2?{}:(OV.get(ek(g.k))||{}),k=g.k;return{n:S.names[k]||o.n||g.n,i:S.imgs[k]||o.i||g.i,u:S.links[k]||o.u||g.u,m:S.modes[k]?(S.modes[k]==='n'?'n':''):(o.m||g.m||''),h:S.hidden.includes(k)||!!o.h}}
+const all=()=>{const sh=[...SH.values()].map(g=>({...g,own:2})),shU=new Set(sh.map(g=>g.u));
+ return[...BASE.map(g=>({...g,k:g.u,own:0})),...S.mine.map(g=>({...g,k:g.k||g.u,own:1})),...sh].map(g=>({...g,...eff(g)})).filter(g=>!g.h&&(g.own===2||!shU.has(g.u)))};
 let shOn=false;
-async function loadShared(){await fbReady;if(!db||shOn)return;shOn=true;F.onValue(F.ref(db,'games'),sn=>{const v=sn.val()||{};shApply(v);LS.s('shared',v);if(hubOn())render();adminList()})}
-async function shMode(g,nx){const lab=nx==='n'?'↗ pestaña normal':'⬚ about:blank';
- await Promise.race([ensureAuth(),new Promise(r=>setTimeout(r,3000))]);
- try{if(!db||!F)throw 0;await Promise.race([F.set(F.ref(db,'games/'+g.id+'/m'),nx==='n'?'n':null),new Promise((_,j)=>setTimeout(j,6000))]);delete S.modes[g.u];LS.s('modes',S.modes);render();adminList();toast('Para todos: '+lab)}
- catch(e){toast('Solo en este navegador ('+lab+'): Firebase no permite escribir')}}
+async function loadShared(){await fbReady;if(!db||shOn)return;shOn=true;F.onValue(F.ref(db,'games'),sn=>{const v=sn.val()||{};shApply(v);LS.s('shared',v);if(hubOn())render();adminList()});F.onValue(F.ref(db,'overrides'),sn=>{const v=sn.val()||{};ovApply(v);LS.s('ov',v);if(hubOn())render();adminList()})}
 let ADM_UID='';
 async function ensureAuth(){await fbReady;if(!AP)return;const x=$('#aUid');
  try{const m=await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js'),au=m.getAuth(AP);await au.authStateReady();if(!au.currentUser)await m.signInAnonymously(au);ADM_UID=au.currentUser.uid;if(x)x.textContent=ADM_UID}
  catch(e){if(x)x.textContent='no disponible (activa Authentication → Anónimo en Firebase)'}}
 async function shPush(g){await Promise.race([ensureAuth(),new Promise(r=>setTimeout(r,3000))]);if(!db)return false;try{const r=F.push(F.ref(db,'games'),g);g.id=r.key;await Promise.race([r,new Promise((_,j)=>setTimeout(j,6000))]);return true}catch(e){return false}}
-async function shSet(id,f,v){const g=SH.get(id),old=g?g[f]:undefined;
- if(g){g[f]=v==null?'':v;render();adminList()}
- const undo=msg=>{if(g){g[f]=old;render();adminList()}toast(msg)};
+const LMAP={n:'names',i:'imgs',u:'links',m:'modes'},LKEYS=['names','imgs','links','modes','hidden'];
+async function edit(g,P){const k=g.k,F_=Object.keys(P);
+ F_.forEach(f=>{const v=P[f];if(f==='h'){S.hidden=S.hidden.filter(x=>x!==k);if(v)S.hidden.push(k)}else{const M=S[LMAP[f]];if(v)M[k]=v;else delete M[k]}});
+ LKEYS.forEach(n=>LS.s(n,S[n]));render();adminList();
+ if(g.own===1)return toast('Guardado en este navegador (juego local: súbelo para compartirlo)');
+ const pay={};F_.forEach(f=>{const v=P[f];pay[f]=f==='m'?(v==='n'?'n':null):f==='h'?(v?true:null):(v||null)});
+ if(g.own===2&&P.u)pay.k=g.k;
  await Promise.race([ensureAuth(),new Promise(r=>setTimeout(r,3000))]);
- if(!db||!F)return undo('Sin conexión con Firebase: no se pudo guardar');
- try{await Promise.race([F.set(F.ref(db,'games/'+id+'/'+f),v),new Promise((_,j)=>setTimeout(j,6000))])}catch(e){undo('Firebase no permite escribir (revisa las reglas)')}}
+ try{if(!db||!F)throw 0;await Promise.race([F.update(F.ref(db,g.own===2?'games/'+g.id:'overrides/'+ek(k)),pay),new Promise((_,j)=>setTimeout(j,6000))]);
+  F_.forEach(f=>{if(f==='h')S.hidden=S.hidden.filter(x=>x!==k);else delete S[LMAP[f]][k]});LKEYS.forEach(n=>LS.s(n,S[n]));render();adminList();toast('Guardado para todos')}
+ catch(e){toast('Solo en este navegador: Firebase no permite escribir (revisa las reglas)')}}
+async function restoreHidden(){const list=BASE.filter(b=>S.hidden.includes(b.u)||(OV.get(ek(b.u))||{}).h),up={};
+ S.hidden=S.hidden.filter(h=>!list.some(b=>b.u===h));LS.s('hidden',S.hidden);list.forEach(b=>{if((OV.get(ek(b.u))||{}).h)up['overrides/'+ek(b.u)+'/h']=null});render();adminList();
+ if(!Object.keys(up).length)return toast('Restaurados');
+ try{await Promise.race([ensureAuth(),new Promise(r=>setTimeout(r,3000))]);if(!db||!F)throw 0;await F.update(F.ref(db),up);toast('Restaurados para todos')}catch(e){toast('Restaurados solo aquí: Firebase no permite escribir')}}
 
 /* ---------- Inicio y desbloqueo ---------- */
 const CODE='kronos';let clicks=0,ct;
@@ -405,7 +414,7 @@ scRender();
 let opened=false;
 function unlock(){if(opened)return;opened=true;
   intro(()=>{$('#gin').value='';applyCloak();look();loadShared();$('#g').style.display='none';$('#hub').style.display='block';render();rain();setInterval(()=>$('#clock').textContent=new Date().toLocaleTimeString(),1000)})}
-function intro(done){
+function introClock(done){
  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return done();
  const c=document.createElement('canvas');c.id='intro';c.style.cssText='position:fixed;inset:0;z-index:50;background:#000;opacity:0;transition:opacity .5s';document.body.appendChild(c);requestAnimationFrame(()=>c.style.opacity=1);
  const W=c.width=innerWidth,H=c.height=innerHeight,x=c.getContext('2d'),cx=W/2,cy=H/2,R=Math.min(W,H)*.27,fs=Math.min(W/5.4,H*.2);
@@ -435,6 +444,43 @@ function intro(done){
   if(t>4800&&!gone){gone=true;c.style.transition='opacity .9s';c.style.opacity=0;done();setTimeout(()=>c.remove(),1000);return}
   requestAnimationFrame(fr)}
  requestAnimationFrame(fr)}
+
+/* ---------- Intros ---------- */
+const big=(x,t,cx,cy,fs,col,glow,ac)=>{x.font=`800 ${fs}px Segoe UI,Arial,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.letterSpacing=fs*.1+'px';x.fillStyle=col;if(glow){x.shadowColor=ac;x.shadowBlur=glow}x.fillText(t,cx,cy);x.shadowBlur=0};
+const INTROS={
+ warp:{dur:4600,mk:(c,x,W,H,ac)=>{const cx=W/2,cy=H/2,D=Math.hypot(W,H)*.6,fs=Math.min(W/5.4,H*.2),S_=Array.from({length:380},()=>({a:Math.random()*6.283,r:Math.random(),z:Math.random()}));
+  return t=>{const sp=.004+Math.min(1,t/2400)*.05+(t>2700?.1:0);x.globalAlpha=1;x.fillStyle='rgba(0,0,0,.28)';x.fillRect(0,0,W,H);
+   for(const s of S_){const r0=s.r*s.r*D;s.r+=sp*(.35+s.z);if(s.r>1){s.r=Math.random()*.05;s.a=Math.random()*6.283}const r1=s.r*s.r*D;
+    x.globalAlpha=Math.min(1,s.r*3);x.lineWidth=.6+s.r*2.4;x.strokeStyle=s.z>.7?ac:'#fff';x.beginPath();x.moveTo(cx+Math.cos(s.a)*r0,cy+Math.sin(s.a)*r0);x.lineTo(cx+Math.cos(s.a)*r1,cy+Math.sin(s.a)*r1);x.stroke()}
+   if(t>2600){x.globalAlpha=Math.min(1,(t-2600)/600);big(x,'KRONOS',cx,cy,fs,'#fff',30,ac)}
+   if(t>2500&&t<3100){x.globalAlpha=(1-(t-2500)/600)*.85;x.fillStyle='#fff';x.fillRect(0,0,W,H)}x.globalAlpha=1}}},
+ matrix:{dur:4800,mk:(c,x,W,H,ac)=>{const fz=18,dr=Array.from({length:Math.ceil(W/fz)},()=>Math.random()*-40),fs=Math.min(W/5.4,H*.2),CH='01アイウエオカキクケコサシスセソ',L='KRONOS';
+  return t=>{x.globalAlpha=1;x.fillStyle=t<2200?'rgba(0,0,0,.09)':'rgba(0,0,0,.2)';x.fillRect(0,0,W,H);
+   if(t<3000){x.font=fz+'px monospace';x.textAlign='left';x.textBaseline='alphabetic';x.fillStyle=ac;dr.forEach((y,i)=>{x.fillText(CH[Math.random()*CH.length|0],i*fz,y*fz);dr[i]=y*fz>H&&Math.random()>.97?0:y+1})}
+   if(t>1800){const sp=fs*.66,x0=W/2-sp*2.5;for(let i=0;i<6;i++){const rt=1800+i*330;if(t>rt){const k=t>rt+400;x.font=`800 ${fs}px monospace`;x.textAlign='center';x.textBaseline='middle';x.fillStyle=k?'#fff':ac;x.shadowColor=ac;x.shadowBlur=k?25:0;x.fillText(k?L[i]:CH[Math.random()*CH.length|0],x0+i*sp,H/2);x.shadowBlur=0}}}}}},
+ glitch:{dur:4600,mk:(c,x,W,H,ac)=>{const fs=Math.min(W/5.4,H*.2);
+  return t=>{const g=t<2200?1:Math.max(0,1-(t-2200)/1600),a=t<700?(Math.random()<.5?0:1):1,j=()=>(Math.random()-.5)*40*g;
+   x.globalCompositeOperation='source-over';x.globalAlpha=1;x.fillStyle='#000';x.fillRect(0,0,W,H);
+   x.globalAlpha=a;x.globalCompositeOperation='lighter';big(x,'KRONOS',W/2+j(),H/2,fs,'#f00');big(x,'KRONOS',W/2+j(),H/2,fs,'#0ff');big(x,'KRONOS',W/2,H/2,fs,'#fff',g?0:30,ac);
+   x.globalCompositeOperation='source-over';x.globalAlpha=1;
+   for(let i=0;i<14*g;i++){const y=Math.random()*H,h=4+Math.random()*40;x.drawImage(c,0,y,W,h,(Math.random()-.5)*120*g,y,W,h)}
+   x.fillStyle='rgba(0,0,0,.28)';for(let y=0;y<H;y+=4)x.fillRect(0,y,W,2);
+   if(t>2600){x.globalAlpha=Math.min(1,(t-2600)/600);x.font=`600 ${Math.max(12,fs*.1)}px monospace`;x.letterSpacing=fs*.06+'px';x.fillStyle=ac;x.textAlign='center';x.textBaseline='middle';x.fillText('ACCESO CONCEDIDO',W/2,H/2+fs*.8);x.globalAlpha=1}}}},
+ term:{dur:4600,mk:(c,x,W,H,ac)=>{const T=['> KRONOS OS v2.0','> comprobando sistema…','> cargando módulos [##########]','> '+all().length+' sistemas detectados','> ACCESO CONCEDIDO'].join('\n'),fs=Math.max(14,Math.min(W/45,22));
+  return t=>{x.globalAlpha=1;x.fillStyle='#000';x.fillRect(0,0,W,H);const n=Math.floor(t/26),ls=T.slice(0,n).split('\n');
+   x.font=`${fs}px 'Courier New',monospace`;x.textAlign='left';x.textBaseline='top';x.letterSpacing='0px';x.fillStyle=ac;x.shadowColor=ac;x.shadowBlur=8;
+   const x0=W/2-fs*14,y0=H/2-fs*5;ls.forEach((l,i)=>x.fillText(l+(i===ls.length-1&&Math.floor(t/300)%2?'▌':''),x0,y0+i*fs*1.7));x.shadowBlur=0;
+   if(t>3900){x.globalAlpha=Math.min(1,(t-3900)/500);x.fillStyle='#fff';x.fillRect(0,0,W,H);x.globalAlpha=1}}}}};
+function introBase(done,I){
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)return done();
+ const c=document.createElement('canvas');c.style.cssText='position:fixed;inset:0;z-index:50;background:#000;opacity:0;transition:opacity .5s;cursor:pointer';document.body.appendChild(c);requestAnimationFrame(()=>c.style.opacity=1);
+ const W=c.width=innerWidth,H=c.height=innerHeight,x=c.getContext('2d'),ac=getComputedStyle(document.documentElement).getPropertyValue('--ac').trim()||'#7c5cff',draw=I.mk(c,x,W,H,ac);
+ let t0=null,skip=false,gone=false;setTimeout(()=>addEventListener('keydown',()=>skip=true,{once:true}),700);c.onclick=()=>skip=true;
+ function fr(now){t0??=now;const t=skip?1e9:now-t0;
+  if(t>I.dur&&!gone){gone=true;c.style.transition='opacity .9s';c.style.opacity=0;done();setTimeout(()=>c.remove(),1000);return}
+  draw(Math.min(t,I.dur));requestAnimationFrame(fr)}
+ requestAnimationFrame(fr)}
+function intro(done){const k=S.intro;if(k==='off')return done();if(INTROS[k])return introBase(done,INTROS[k]);introClock(done)}
 
 /* ---------- Pánico y disfraz de pestaña ---------- */
 const CL=[['newtab','Pestanya nova',"Pestanya nova",'google.com'],['classroom','Classroom','Classroom','classroom.google.com'],['drive','Drive','El meu disc - Google Drive','drive.google.com'],['docs','Documents','Document sense títol - Documents de Google','docs.google.com'],['gmail','Gmail',"Safata d'entrada - Gmail",'mail.google.com'],['wiki','Viquipèdia',"Viquipèdia, l'enciclopèdia lliure",'ca.wikipedia.org'],['desmos','Desmos','Desmos | Calculadora gràfica','desmos.com'],['khan','Khan Academy','Khan Academy','khanacademy.org']];
@@ -481,7 +527,7 @@ function launch(g){const u=finalUrl(g.u);if(!/^https?:\/\/\S+$/i.test(u))return 
   d.body.style.cssText='margin:0;background:#000;overflow:hidden';
   const f=d.createElement('iframe');f.src=u;f.allow=(S.mute?'':'autoplay; ')+'fullscreen; keyboard; gamepad; clipboard-write; encrypted-media';f.allowFullscreen=true;
   f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0';d.body.appendChild(f);
-  if(S.mute){const n=d.createElement('div');n.textContent='🔇 Para silenciar del todo: clic derecho en esta pestaña → Silenciar pestaña';n.style.cssText='position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;font:13px Arial;padding:9px 16px;border-radius:20px;pointer-events:none;transition:opacity .8s;z-index:9';d.body.appendChild(n);setTimeout(()=>n.style.opacity=0,5000)}}
+  {const n=d.createElement('div');n.textContent='Para cerrar rápido usa Ctrl + R o Ctrl + W';n.style.cssText='position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;font:13px Arial;padding:9px 16px;border-radius:20px;pointer-events:none;transition:opacity .8s;z-index:9';d.body.appendChild(n);setTimeout(()=>n.style.opacity=0,5000)}}
 
 /* ---------- Spotify ---------- */
 const spEmb=v=>{const m=v.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(playlist|album|track|artist|show|episode)\/([A-Za-z0-9]+)/)||v.match(/spotify:(playlist|album|track|artist|show|episode):([A-Za-z0-9]+)/);return m?`https://open.spotify.com/embed/${m[1]}/${m[2]}?utm_source=generator`:null};
@@ -526,6 +572,10 @@ $('#rRad').value=S.rad;$('#rRad').oninput=e=>{S.rad=+e.target.value;LS.s('rad',S
 $('#hT').value=S.ht;$('#hT').oninput=e=>{S.ht=e.target.value.trim();LS.s('ht',S.ht);look()};
 [['sA','az'],['sF','fav'],['sO','orig']].forEach(([id,v])=>$('#'+id).onclick=()=>{S.sort=v;LS.s('sort',v);look();render()});
 tg('#swAnim','anim',look);tg('#swMute','mute');
+const INTRO_LIST=[['clock','Reloj de Kronos'],['warp','Hiperespacio'],['matrix','Código Matrix'],['glitch','Glitch'],['term','Terminal'],['off','Sin intro']];
+const introUI=()=>$$('#intros .cl').forEach(b=>b.classList.toggle('on',b.dataset.k===S.intro));
+INTRO_LIST.forEach(([k,nm])=>{const e=document.createElement('button');e.className='btn cl';e.dataset.k=k;e.textContent=nm;e.onclick=()=>{S.intro=k;LS.s('intro',k);introUI()};$('#intros').appendChild(e)});introUI();
+$('#introTest').onclick=()=>{if(S.intro==='off')return toast('La intro está desactivada');closeAll();intro(()=>{})};
 $('#bgc').oninput=e=>{S.bgc=e.target.value;LS.s('bgc',S.bgc);theme()};$('#bgcReset').onclick=()=>{S.bgc='';LS.s('bgc','');theme()};
 $('#resetAll').onclick=()=>{if(confirm('¿Borrar favoritos, juegos añadidos y ajustes?')){Object.keys(localStorage).filter(k=>k.startsWith('kr_')).forEach(k=>localStorage.removeItem(k));location.reload()}};
 theme();
@@ -553,34 +603,35 @@ $('#aName').oninput=e=>e.target.dataset.m=e.target.value?1:'';
 let aB=true;$('#aBlank').onclick=()=>{aB=!aB;$('#aBlank').classList.toggle('on',aB)};
 $('#aAdd').onclick=async()=>{if(!adminOK)return;const u=$('#aUrl').value.trim();if(!/^https?:\/\//i.test(u)&&!/^\d{6,}$/.test(u))return toast('Introduce un enlace válido (https://…)');
  if(all().some(g=>g.u===u))return toast('Ese juego ya existe');
- const g={u,n:$('#aName').value.trim()||nameFromUrl(u)||'Juego',t:Date.now()};const im=$('#aImg').value.trim();if(im)g.i=im;if(!aB)g.m='n';
+ const g={u,k:u,n:$('#aName').value.trim()||nameFromUrl(u)||'Juego',t:Date.now()};const im=$('#aImg').value.trim();if(im)g.i=im;if(!aB)g.m='n';
  $('#aUrl').value=$('#aName').value=$('#aImg').value='';$('#aName').dataset.m='';
  const ok=await shPush(g);
  if(!ok){S.mine.push(g);LS.s('mine',S.mine);toast('Solo guardado en este navegador: Firebase no permite escribir')}else toast('Añadido para todos: '+g.n);
  render();adminList();
- if(!g.i)fetchCover(u).then(c=>{if(!c)return;g.i=c;if(g.id&&ok)shSet(g.id,'i',c);else{LS.s('mine',S.mine);render()}})};
+ if(!g.i)fetchCover(u).then(c=>{if(!c)return;g.i=c;if(g.id&&ok)edit({own:2,id:g.id,k:g.k},{i:c});else{LS.s('mine',S.mine);render()}})};
 $('#aUp').onclick=async()=>{if(!S.mine.length)return toast('No tienes juegos solo locales');let n=0;
- for(const g of [...S.mine]){const x={u:g.u,n:S.names[g.u]||g.n,t:g.t||Date.now()};if((g.m||S.modes[g.u])==='n')x.m='n';const im=g.i||S.imgs[g.u];if(im)x.i=im;if(await shPush(x)){n++;S.mine=S.mine.filter(m=>m.u!==g.u)}}
+ for(const g of [...S.mine]){const e=eff({...g,k:g.k||g.u,own:1}),x={u:e.u,k:g.k||g.u,n:e.n,t:g.t||Date.now()};if(e.m==='n')x.m='n';if(e.i)x.i=e.i;if(await shPush(x)){n++;S.mine=S.mine.filter(m=>m.u!==g.u)}}
  LS.s('mine',S.mine);toast(n+' juegos subidos para todos');render();adminList()};
 function adminList(){if(!adminOK)return;const f=$('#aFilter').value.toLowerCase(),L=$('#aList');L.innerHTML='';
- const M=all().filter(g=>g.n.toLowerCase().includes(f));
+ const M=all().filter(g=>g.n.toLowerCase().includes(f)||g.u.toLowerCase().includes(f));
  M.slice(0,60).forEach(g=>{const r=document.createElement('div');r.className='li';r.style.flexWrap='wrap';
-  const n=document.createElement('input');n.type='text';n.value=g.n;n.placeholder='Nombre';
-  n.onchange=()=>{const v=n.value.trim();if(g.own===2){if(v)shSet(g.id,'n',v);return}if(v)S.names[g.k]=v;else delete S.names[g.k];LS.s('names',S.names);render();toast('Nombre guardado')};
-  const im=document.createElement('input');im.type='text';im.value=g.i||'';im.placeholder='URL de imagen (vacío = automática)';im.style.flexBasis='100%';
-  im.onchange=()=>{const v=im.value.trim();if(g.own===2){shSet(g.id,'i',v);return}if(v)S.imgs[g.k]=v;else delete S.imgs[g.k];LS.s('imgs',S.imgs);render();toast('Imagen guardada')};
+  const mk=(v,ph,fn)=>{const e=document.createElement('input');e.type='text';e.value=v||'';e.placeholder=ph;e.onchange=()=>fn(e.value.trim(),e);return e};
+  const n=mk(g.n,'Nombre',(v,e)=>{if(!v&&g.own===2){e.value=g.n;return}edit(g,{n:v})});
+  const lk=mk(g.u,'Enlace del juego (https://…)',(v,e)=>{if(!okU(v)){e.value=g.u;return toast('Enlace no válido')}edit(g,{u:(g.own!==2&&v===g.k)?'':v})});
+  const im=mk(g.i,'URL de la portada (vacío = automática)',v=>edit(g,{i:v}));
+  lk.style.flexBasis=im.style.flexBasis='100%';
   const a=document.createElement('button');a.className='btn';a.textContent='🖼 Auto';a.title='Buscar la portada de la web';
-  a.onclick=async()=>{a.textContent='…';const u=await fetchCover(g.u);a.textContent='🖼 Auto';if(u){if(g.own===2)shSet(g.id,'i',u);else{S.imgs[g.k]=u;LS.s('imgs',S.imgs);render()}im.value=u;toast('Portada encontrada')}else toast('No se encontró portada')};
+  a.onclick=async()=>{a.textContent='…';const u=await fetchCover(g.u);a.textContent='🖼 Auto';if(u){im.value=u;edit(g,{i:u})}else toast('No se encontró portada')};
   const mb=document.createElement('button');mb.className='btn';mb.textContent=g.m==='n'?'↗ Normal':'⬚ Blank';mb.title='Cómo se abre: about:blank (⬚) o pestaña normal (↗). Pulsa para cambiar';
-  mb.onclick=()=>{const nx=g.m==='n'?'b':'n';S.modes[g.k]=nx;LS.s('modes',S.modes);
-   if(g.own===1){const x=S.mine.find(m=>m.u===g.u);if(x){delete x.m;LS.s('mine',S.mine)}}
-   render();adminList();
-   if(g.own===2)shMode(g,nx);else toast(nx==='n'?'↗ Se abrirá en pestaña normal':'⬚ Se abrirá en about:blank')};
+  mb.onclick=()=>edit(g,{m:g.m==='n'?'b':'n'});
   const d=document.createElement('button');d.className='btn';d.textContent='🗑';d.title='Eliminar';
-  d.onclick=()=>{if(!confirm('¿Eliminar "'+g.n+'"?'))return;if(g.own===2){F.remove(F.ref(db,'games/'+g.id)).catch(()=>toast('Firebase no permite borrar (revisa las reglas)'));return}if(g.own===1){S.mine=S.mine.filter(m=>m.u!==g.u);LS.s('mine',S.mine)}else{S.hidden.push(g.k);LS.s('hidden',S.hidden)}render();adminList()};
-  r.append(n,a,mb,d,im);L.appendChild(r)});
+  d.onclick=()=>{if(!confirm('¿Eliminar "'+g.n+'"?'))return;
+   if(g.own===2){if(!F)return toast('Sin conexión con Firebase');F.remove(F.ref(db,'games/'+g.id)).catch(()=>toast('Firebase no permite borrar (revisa las reglas)'));return}
+   if(g.own===1){S.mine=S.mine.filter(m=>(m.k||m.u)!==g.k);LS.s('mine',S.mine);render();adminList();return}edit(g,{h:true})};
+  r.append(n,a,mb,d,lk,im);L.appendChild(r)});
  if(M.length>60){const h=document.createElement('div');h.className='hint';h.textContent='Mostrando 60 de '+M.length+'. Usa el filtro para ver el resto.';L.appendChild(h)}
- if(S.hidden.length){const b=document.createElement('button');b.className='btn';b.style.marginTop='10px';b.textContent='Restaurar '+S.hidden.length+' eliminados';b.onclick=()=>{S.hidden=[];LS.s('hidden',[]);render();adminList()};L.appendChild(b)}}
+ const hid=BASE.filter(b=>S.hidden.includes(b.u)||(OV.get(ek(b.u))||{}).h);
+ if(hid.length){const b=document.createElement('button');b.className='btn';b.style.marginTop='10px';b.textContent='Restaurar '+hid.length+' eliminados';b.onclick=restoreHidden;L.appendChild(b)}}
 $('#aFilter').oninput=adminList;
 function modList(){if(!adminOK||!F)return;const L=$('#mList');L.innerHTML='';const arr=[...MSG.values()].slice(-30).reverse();
  if(!arr.length)L.innerHTML='<div class="hint">Sin mensajes.</div>';
@@ -591,8 +642,8 @@ function modList(){if(!adminOK||!F)return;const L=$('#mList');L.innerHTML='';con
   r.append(t,x,bn);L.appendChild(r)});
  const B=$('#mBan');B.innerHTML='';[...BAN].forEach(k=>{const c=document.createElement('button');c.className='btn';c.style.margin='6px 6px 0 0';c.textContent='✕ '+decodeURIComponent(k);c.title='Desbloquear';c.onclick=()=>F.remove(F.ref(db,'banned/'+k));B.appendChild(c)})}
 $('#mClear').onclick=()=>{if(!F)return toast('Chat no conectado');if(confirm('¿Vaciar todo el chat?'))F.remove(F.ref(db,'messages')).catch(()=>toast('Firebase no permite borrar (revisa las reglas)'))};
-$('#aExp').onclick=()=>{const t=JSON.stringify({mine:S.mine,names:S.names,favs:S.favs,imgs:S.imgs,hidden:S.hidden,modes:S.modes});navigator.clipboard.writeText(t).then(()=>toast('JSON copiado al portapapeles'),()=>prompt('Copia esto:',t))};
-$('#aImp').onclick=()=>{const t=prompt('Pega el JSON exportado:');if(!t)return;try{const o=JSON.parse(t);S.mine=o.mine||[];S.names=o.names||{};S.favs=o.favs||[];S.imgs=o.imgs||{};S.modes=o.modes||{};LS.s('modes',S.modes);S.hidden=o.hidden||[];LS.s('imgs',S.imgs);LS.s('hidden',S.hidden);LS.s('mine',S.mine);LS.s('names',S.names);LS.s('favs',S.favs);render();adminList();toast('Importado')}catch(e){toast('JSON no válido')}};
+$('#aExp').onclick=()=>{const t=JSON.stringify({mine:S.mine,names:S.names,favs:S.favs,imgs:S.imgs,hidden:S.hidden,modes:S.modes,links:S.links});navigator.clipboard.writeText(t).then(()=>toast('JSON copiado al portapapeles'),()=>prompt('Copia esto:',t))};
+$('#aImp').onclick=()=>{const t=prompt('Pega el JSON exportado:');if(!t)return;try{const o=JSON.parse(t);S.mine=o.mine||[];S.names=o.names||{};S.favs=o.favs||[];S.imgs=o.imgs||{};S.modes=o.modes||{};LS.s('modes',S.modes);S.links=o.links||{};LS.s('links',S.links);S.hidden=o.hidden||[];LS.s('imgs',S.imgs);LS.s('hidden',S.hidden);LS.s('mine',S.mine);LS.s('names',S.names);LS.s('favs',S.favs);render();adminList();toast('Importado')}catch(e){toast('JSON no válido')}};
 
 /* ---------- Chat ---------- */
 let chatOn=false,last=0,me='',prev=null,unread=0,ready=false;
