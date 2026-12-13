@@ -372,8 +372,13 @@ let ADM_UID='';
 async function ensureAuth(){await fbReady;if(!AP)return;const x=$('#aUid');
  try{const m=await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js'),au=m.getAuth(AP);await au.authStateReady();if(!au.currentUser)await m.signInAnonymously(au);ADM_UID=au.currentUser.uid;if(x)x.textContent=ADM_UID}
  catch(e){if(x)x.textContent='no disponible (activa Authentication → Anónimo en Firebase)'}}
-async function shPush(g){await ensureAuth();if(!db)return false;try{const r=F.push(F.ref(db,'games'),g);g.id=r.key;await Promise.race([r,new Promise((_,j)=>setTimeout(j,6000))]);return true}catch(e){return false}}
-const shSet=(id,f,v)=>F.set(F.ref(db,'games/'+id+'/'+f),v).catch(()=>toast('Firebase no permite escribir (revisa las reglas)'));
+async function shPush(g){await Promise.race([ensureAuth(),new Promise(r=>setTimeout(r,3000))]);if(!db)return false;try{const r=F.push(F.ref(db,'games'),g);g.id=r.key;await Promise.race([r,new Promise((_,j)=>setTimeout(j,6000))]);return true}catch(e){return false}}
+async function shSet(id,f,v){const g=SH.get(id),old=g?g[f]:undefined;
+ if(g){g[f]=v==null?'':v;render();adminList()}
+ const undo=msg=>{if(g){g[f]=old;render();adminList()}toast(msg)};
+ await Promise.race([ensureAuth(),new Promise(r=>setTimeout(r,3000))]);
+ if(!db||!F)return undo('Sin conexión con Firebase: no se pudo guardar');
+ try{await Promise.race([F.set(F.ref(db,'games/'+id+'/'+f),v),new Promise((_,j)=>setTimeout(j,6000))])}catch(e){undo('Firebase no permite escribir (revisa las reglas)')}}
 
 /* ---------- Inicio y desbloqueo ---------- */
 const CODE='kronos';let clicks=0,ct;
@@ -563,7 +568,7 @@ function adminList(){if(!adminOK)return;const f=$('#aFilter').value.toLowerCase(
   const a=document.createElement('button');a.className='btn';a.textContent='🖼 Auto';a.title='Buscar la portada de la web';
   a.onclick=async()=>{a.textContent='…';const u=await fetchCover(g.u);a.textContent='🖼 Auto';if(u){if(g.own===2)shSet(g.id,'i',u);else{S.imgs[g.k]=u;LS.s('imgs',S.imgs);render()}im.value=u;toast('Portada encontrada')}else toast('No se encontró portada')};
   const mb=document.createElement('button');mb.className='btn';mb.textContent=g.m==='n'?'↗ Normal':'⬚ Blank';mb.title='Cómo se abre: about:blank (⬚) o pestaña normal (↗). Pulsa para cambiar';
-  mb.onclick=()=>{const nx=g.m==='n'?'':'n';if(g.own===2){shSet(g.id,'m',nx||null);return}if(nx)S.modes[g.k]=nx;else delete S.modes[g.k];LS.s('modes',S.modes);if(g.own===1){const x=S.mine.find(m=>m.u===g.u);if(x){delete x.m;LS.s('mine',S.mine)}}render();adminList()};
+  mb.onclick=()=>{const nx=g.m==='n'?'':'n';toast(nx?'↗ Se abrirá en pestaña normal':'⬚ Se abrirá en about:blank');if(g.own===2){shSet(g.id,'m',nx||null);return}if(nx)S.modes[g.k]=nx;else delete S.modes[g.k];LS.s('modes',S.modes);if(g.own===1){const x=S.mine.find(m=>m.u===g.u);if(x){delete x.m;LS.s('mine',S.mine)}}render();adminList()};
   const d=document.createElement('button');d.className='btn';d.textContent='🗑';d.title='Eliminar';
   d.onclick=()=>{if(!confirm('¿Eliminar "'+g.n+'"?'))return;if(g.own===2){F.remove(F.ref(db,'games/'+g.id)).catch(()=>toast('Firebase no permite borrar (revisa las reglas)'));return}if(g.own===1){S.mine=S.mine.filter(m=>m.u!==g.u);LS.s('mine',S.mine)}else{S.hidden.push(g.k);LS.s('hidden',S.hidden)}render();adminList()};
   r.append(n,a,mb,d,im);L.appendChild(r)});
