@@ -363,11 +363,15 @@ let S={favs:LS.g('favs',[]),mine:LS.g('mine',[]),names:LS.g('names',{}),theme:LS
 const SH=new Map(),okU=u=>/^(https?:\/\/\S+|\d{6,})$/i.test(u);
 function shApply(v){SH.clear();Object.entries(v||{}).forEach(([id,g])=>{if(g&&okU(String(g.u))&&g.n)SH.set(id,{id,u:String(g.u),n:String(g.n).slice(0,60),i:/^https?:\/\//i.test(g.i||'')?g.i:'',t:+g.t||0,m:g.m==='n'?'n':''})})}
 shApply(LS.g('shared',{}));
-const all=()=>{const sh=[...SH.values()].map(g=>({...g,k:g.u,own:2})),shU=new Set(sh.map(g=>g.u));
- const L=[...BASE.map(g=>({...g,k:g.u,own:0})),...S.mine.map(g=>({...g,k:g.u,own:1}))].filter(g=>!S.hidden.includes(g.k)&&!shU.has(g.u)).map(g=>({...g,n:S.names[g.k]||g.n,i:S.imgs[g.k]||g.i,m:S.modes[g.k]||g.m}));
+const all=()=>{const sh=[...SH.values()].map(g=>({...g,k:g.u,own:2,m:S.modes[g.u]?(S.modes[g.u]==='n'?'n':''):g.m})),shU=new Set(sh.map(g=>g.u));
+ const L=[...BASE.map(g=>({...g,k:g.u,own:0})),...S.mine.map(g=>({...g,k:g.u,own:1}))].filter(g=>!S.hidden.includes(g.k)&&!shU.has(g.u)).map(g=>({...g,n:S.names[g.k]||g.n,i:S.imgs[g.k]||g.i,m:S.modes[g.k]?(S.modes[g.k]==='n'?'n':''):g.m}));
  return[...L,...sh]};
 let shOn=false;
 async function loadShared(){await fbReady;if(!db||shOn)return;shOn=true;F.onValue(F.ref(db,'games'),sn=>{const v=sn.val()||{};shApply(v);LS.s('shared',v);if(hubOn())render();adminList()})}
+async function shMode(g,nx){const lab=nx==='n'?'↗ pestaña normal':'⬚ about:blank';
+ await Promise.race([ensureAuth(),new Promise(r=>setTimeout(r,3000))]);
+ try{if(!db||!F)throw 0;await Promise.race([F.set(F.ref(db,'games/'+g.id+'/m'),nx==='n'?'n':null),new Promise((_,j)=>setTimeout(j,6000))]);delete S.modes[g.u];LS.s('modes',S.modes);render();adminList();toast('Para todos: '+lab)}
+ catch(e){toast('Solo en este navegador ('+lab+'): Firebase no permite escribir')}}
 let ADM_UID='';
 async function ensureAuth(){await fbReady;if(!AP)return;const x=$('#aUid');
  try{const m=await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js'),au=m.getAuth(AP);await au.authStateReady();if(!au.currentUser)await m.signInAnonymously(au);ADM_UID=au.currentUser.uid;if(x)x.textContent=ADM_UID}
@@ -471,7 +475,7 @@ $$('.tabs .btn').forEach(b=>b.onclick=()=>{if(b.dataset.t==='rand'){const L=all(
   tab=b.dataset.t;$$('.tabs .btn').forEach(x=>x.classList.toggle('on',x===b));render()});
 
 /* ---------- Abrir en about:blank ---------- */
-function launch(g){const u=finalUrl(g.u);if(!/^https?:\/\/\S+$/i.test(u))return toast('Enlace no válido');if(g.m==='n'){open(u,'_blank');return}const w=open('about:blank','_blank');
+function launch(g){const u=finalUrl(g.u);if(!/^https?:\/\/\S+$/i.test(u))return toast('Enlace no válido');if(g.m==='n'){if(!open(u,'_blank'))toast('El navegador bloqueó la pestaña: permite las ventanas emergentes');return}const w=open('about:blank','_blank');
   if(!w){toast('Permite las ventanas emergentes para abrir juegos');return}
   const d=w.document,cl=cloak();d.title=cl.t;const lk=d.createElement('link');lk.rel='icon';lk.href=cl.i;d.head.appendChild(lk);
   d.body.style.cssText='margin:0;background:#000;overflow:hidden';
@@ -568,7 +572,10 @@ function adminList(){if(!adminOK)return;const f=$('#aFilter').value.toLowerCase(
   const a=document.createElement('button');a.className='btn';a.textContent='🖼 Auto';a.title='Buscar la portada de la web';
   a.onclick=async()=>{a.textContent='…';const u=await fetchCover(g.u);a.textContent='🖼 Auto';if(u){if(g.own===2)shSet(g.id,'i',u);else{S.imgs[g.k]=u;LS.s('imgs',S.imgs);render()}im.value=u;toast('Portada encontrada')}else toast('No se encontró portada')};
   const mb=document.createElement('button');mb.className='btn';mb.textContent=g.m==='n'?'↗ Normal':'⬚ Blank';mb.title='Cómo se abre: about:blank (⬚) o pestaña normal (↗). Pulsa para cambiar';
-  mb.onclick=()=>{const nx=g.m==='n'?'':'n';toast(nx?'↗ Se abrirá en pestaña normal':'⬚ Se abrirá en about:blank');if(g.own===2){shSet(g.id,'m',nx||null);return}if(nx)S.modes[g.k]=nx;else delete S.modes[g.k];LS.s('modes',S.modes);if(g.own===1){const x=S.mine.find(m=>m.u===g.u);if(x){delete x.m;LS.s('mine',S.mine)}}render();adminList()};
+  mb.onclick=()=>{const nx=g.m==='n'?'b':'n';S.modes[g.k]=nx;LS.s('modes',S.modes);
+   if(g.own===1){const x=S.mine.find(m=>m.u===g.u);if(x){delete x.m;LS.s('mine',S.mine)}}
+   render();adminList();
+   if(g.own===2)shMode(g,nx);else toast(nx==='n'?'↗ Se abrirá en pestaña normal':'⬚ Se abrirá en about:blank')};
   const d=document.createElement('button');d.className='btn';d.textContent='🗑';d.title='Eliminar';
   d.onclick=()=>{if(!confirm('¿Eliminar "'+g.n+'"?'))return;if(g.own===2){F.remove(F.ref(db,'games/'+g.id)).catch(()=>toast('Firebase no permite borrar (revisa las reglas)'));return}if(g.own===1){S.mine=S.mine.filter(m=>m.u!==g.u);LS.s('mine',S.mine)}else{S.hidden.push(g.k);LS.s('hidden',S.hidden)}render();adminList()};
   r.append(n,a,mb,d,im);L.appendChild(r)});
